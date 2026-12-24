@@ -1,0 +1,94 @@
+{
+  "schema": {
+    "type": "object",
+    "properties": {
+      "winter_target_c": {
+        "type": "number",
+        "title": "Cold weather target (°C)",
+        "default": 56,
+        "minimum": 40,
+        "maximum": 65,
+        "description": "The water temperature to aim for when it is cold outside, so there is always enough hot water."
+      },
+      "summer_target_c": {
+        "type": "number",
+        "title": "Warm weather target (°C)",
+        "default": 53,
+        "minimum": 40,
+        "maximum": 65,
+        "description": "The water temperature to aim for when it is warm outside — enough for showers, without wasting energy."
+      },
+      "winter_threshold_c": {
+        "type": "number",
+        "title": "Cold outside below (°C)",
+        "default": 10,
+        "minimum": 0,
+        "maximum": 30,
+        "advanced": true,
+        "description": "Below this outside temperature the cold-weather target is used. Needs the hub's Weather service."
+      },
+      "deadband_c": {
+        "type": "number",
+        "title": "How close is close enough (°C)",
+        "default": 2,
+        "minimum": 0.5,
+        "maximum": 5,
+        "advanced": true,
+        "description": "Boost heating stops once the tank is within this many degrees of the target."
+      },
+      "boost_gap_c": {
+        "type": "number",
+        "title": "Boost when this far below target (°C)",
+        "default": 8,
+        "minimum": 2,
+        "maximum": 20,
+        "advanced": true,
+        "description": "Boost is used only for a large daytime deficit."
+      },
+      "green_cap_c": {
+        "type": "number",
+        "title": "Highest temperature in Eco mode (°C)",
+        "default": 53,
+        "minimum": 40,
+        "maximum": 65,
+        "advanced": true,
+        "description": "The heater's own eco mode tops out here, so higher targets use the next mode."
+      },
+      "max_target_c": {
+        "type": "number",
+        "title": "Highest target you allow (°C)",
+        "default": 65,
+        "minimum": 40,
+        "maximum": 80,
+        "advanced": true,
+        "description": "Safety ceiling for every target the intelligence asks for."
+      },
+      "interval_seconds": {
+        "type": "integer",
+        "title": "Check interval (seconds)",
+        "default": 60,
+        "minimum": 10,
+        "maximum": 600,
+        "advanced": true
+      },
+      "override_minutes": {
+        "type": "integer",
+        "title": "Respect hand changes for (minutes)",
+        "default": 30,
+        "minimum": 0,
+        "maximum": 480,
+        "advanced": true,
+        "description": "How long a target or heating mode changed by hand is left alone."
+      },
+      "echo_tolerance_c": {
+        "type": "number",
+        "title": "Command echo tolerance (°C)",
+        "default": 0.25,
+        "minimum": 0,
+        "maximum": 2,
+        "advanced": true,
+        "description": "Difference treated as an echo of our own command."
+      }
+    }
+  }
+}
