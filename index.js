@@ -162,6 +162,19 @@ function truthyOn(value) {
   return null;
 }
 
+const POWER_KEYS = ["on", "power"];
+
+// A heater plugin exposes its own on/off flag (`on` on Tado and Tuya, `power`
+// on Ariston). A switched-off heater cannot heat, so it is left alone.
+function isSwitchedOff(device) {
+  for (const key of POWER_KEYS) {
+    if (!reports(device, key)) continue;
+    const value = truthyOn(device.values[key]);
+    if (value !== null) return !value;
+  }
+  return false;
+}
+
 function modeStateFor(entry) {
   const values = entry.values || {};
   const on = (key) => truthyOn(values[key]) === true;
@@ -311,6 +324,7 @@ function summaryFor(current) {
     details: [],
     waiting: 0,
     overridden: 0,
+    switchedOff: 0,
     modes: { boost: 0, green: 0, imemory: 0, none: 0 },
     winter: false,
     below: false,
@@ -330,6 +344,7 @@ function summaryFor(current) {
     if (winter) summary.winter = true;
     const modeState = modeStateFor(device);
     const support = modeSupport(device);
+    const switchedOff = isSwitchedOff(device);
     const showers = temperature(device.values.available_showers);
     const showersLow = showers === null || showers <= 1;
     const gap = tankTemp === null ? null : round2(desired - tankTemp);
@@ -341,11 +356,12 @@ function summaryFor(current) {
       targetNow,
       available,
       overridden,
+      switchedOff,
       modeState,
     };
     let modeIssued = false;
 
-    if (current.enabled && !overridden && available) {
+    if (current.enabled && !overridden && available && !switchedOff) {
       const want = decideMode(current, modeState, {
         gap,
         isNight,
@@ -395,6 +411,7 @@ function summaryFor(current) {
     }
     if (!available) summary.waiting++;
     if (overridden) summary.overridden++;
+    if (switchedOff) summary.switchedOff++;
 
     const word = modeWord(modeState);
     if (word === "Boost") summary.modes.boost++;
@@ -409,6 +426,8 @@ function summaryFor(current) {
       detail += " — paused from the app";
     } else if (overridden) {
       detail += " — changed by hand, left alone";
+    } else if (switchedOff) {
+      detail += " — heater is switched off, left alone";
     } else if (winter) {
       detail += " — cold-weather target";
     } else {
@@ -445,6 +464,7 @@ function statusTextFor(current, summary) {
   }
   if (summary.waiting === current.groups.length) return "Waiting for water temperature";
   if (summary.overridden === current.groups.length) return "Set by hand — leaving it alone";
+  if (summary.switchedOff === current.groups.length) return "Water heater off — leaving it alone";
   const target = formatTemp(summaryTarget(summary));
   const word = modeWordForSummary(summary);
   const weather = summary.winter ? "cold weather" : "warm weather";
@@ -463,6 +483,7 @@ function subtitleFor(current, summary) {
   }
   if (summary.waiting === current.groups.length) return "Waiting for the water temperature";
   if (summary.overridden === current.groups.length) return "Changed by hand — leaving it alone";
+  if (summary.switchedOff === current.groups.length) return "Water heater switched off — leaving it alone";
   const target = formatTemp(summaryTarget(summary));
   const outsideText = summary.outsideTemp === null
     ? "no outside reading, using the cold target"
@@ -629,7 +650,7 @@ function start(config, api) {
       if (!current.enabled) {
         return { ok: false, message: "Adaptive Water Heater is paused — switch it on first." };
       }
-      const ready = current.groups.filter((group) => group.info && group.info.available && !group.info.overridden);
+      const ready = current.groups.filter((group) => group.info && group.info.available && !group.info.overridden && !group.info.switchedOff);
       if (!ready.length) {
         const group = current.groups[0];
         const message = !group
@@ -638,7 +659,9 @@ function start(config, api) {
             : "No water heater found — install your water heater plugin first."
           : group.info && group.info.overridden
             ? "Changed by hand — leaving it alone."
-            : "Waiting for the water temperature.";
+            : group.info && group.info.switchedOff
+              ? "Water heater is switched off — leaving it alone."
+              : "Waiting for the water temperature.";
         return { ok: false, message };
       }
       const info = ready[0].info;

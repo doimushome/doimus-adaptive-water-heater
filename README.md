@@ -74,7 +74,8 @@ Everything else is under Advanced.
   `temperature` are controlled. A heater without a settable target is counted
   and left alone.
 - It does not switch the heater on or off and does not use price tariffs or
-  schedules yet.
+  schedules yet. A heater whose own power flag (`on` or `power`) is off is left
+  alone — no mode or target writes — until it is switched back on.
 - Mode switching relies on the heater plugin exposing its own mode toggles
   (`boost`, `green`, `imemory`); a heater without them still gets the
   weather-aware target.

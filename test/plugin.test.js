@@ -248,6 +248,53 @@ test("boost is never used at night or when showers are already ready", () => {
   }
 });
 
+test("a heater switched off is left alone until it is back on", async () => {
+  const h = harness();
+  try {
+    start(h, {}, [weather(5), heater({ power: false, temperature: 45, target_temp: 53, green: true })]);
+    assert.deepStrictEqual(h.commandsTo("heater-1"), [], "switched-off heater gets no boost or target writes");
+    assert.match(h.status().status_text, /Water heater off/);
+    assert.match(h.subtitle(), /switched off/);
+    assert.match(h.status().details, /switched off, left alone/);
+
+    const check = await h.action("testConfig");
+    assert.strictEqual(check.ok, false);
+    assert.match(check.message, /switched off/);
+
+    h.emit(heaterEvent({ power: true }));
+    assert.deepStrictEqual(h.commandsTo("heater-1"), [{ id: "heater-1", key: "boost", value: true }]);
+  } finally {
+    plugin.stop();
+  }
+});
+
+test("an `on` power flag also pauses the control when the heater is off", () => {
+  const h = harness();
+  try {
+    const tado = {
+      id: "heater-1",
+      name: "Tado Heater",
+      type: "water_heater",
+      capabilities: ["on", "target_temp", "min_target_temp", "max_target_temp"],
+      state: { on: false, temperature: 45, target_temp: 53, min_target_temp: 40, max_target_temp: 65 },
+    };
+    start(h, {}, [weather(5), tado]);
+    assert.deepStrictEqual(h.commandsTo("heater-1"), []);
+    assert.match(h.status().status_text, /Water heater off/);
+
+    h.emit({
+      deviceId: "heater-1",
+      type: "water_heater",
+      name: "Tado Heater",
+      capabilities: ["on", "target_temp", "min_target_temp", "max_target_temp"],
+      state: { on: true },
+    });
+    assert.deepStrictEqual(h.commandsTo("heater-1"), [{ id: "heater-1", key: "target_temp", value: 56 }]);
+  } finally {
+    plugin.stop();
+  }
+});
+
 test("a boost-only heater is released back to its normal program", () => {
   const h = harness();
   try {
