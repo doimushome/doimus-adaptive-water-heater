@@ -1,6 +1,6 @@
 {
   "name": "doimus-adaptive-water-heater",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Local water-heater coordinator that fits the hot-water target to the weather and chooses the cheapest heating mode",
   "license": "MIT",
   "main": "index.js",
