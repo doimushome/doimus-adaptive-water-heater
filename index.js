@@ -164,16 +164,8 @@ function truthyOn(value) {
 
 function modeStateFor(entry) {
   const values = entry.values || {};
-  const has = (key) => entry.capabilities.includes(key);
-  const state = { isBoost: false, isGreen: false, isIMemory: false, present: {} };
-  for (const key of MODE_KEYS) {
-    state.present[key] = has(key);
-    const on = truthyOn(values[key]);
-    if (key === "boost") state.isBoost = on === true;
-    if (key === "green") state.isGreen = on === true;
-    if (key === "imemory") state.isIMemory = on === true;
-  }
-  return state;
+  const on = (key) => truthyOn(values[key]) === true;
+  return { isBoost: on("boost"), isGreen: on("green"), isIMemory: on("imemory") };
 }
 
 function isOutsideDevice(entry) {
@@ -227,7 +219,6 @@ function buildGroups(current) {
       wasWinter: previous ? previous.wasWinter : false,
       overrideUntil: previous ? previous.overrideUntil : 0,
       lastIssuedTarget: previous ? previous.lastIssuedTarget : null,
-      lastIssuedTargetAt: previous ? previous.lastIssuedTargetAt : 0,
       lastIssuedMode: previous ? previous.lastIssuedMode : null,
       lastModeCommandAt: previous ? previous.lastModeCommandAt : 0,
       lastModeSwitchAt: previous ? previous.lastModeSwitchAt : 0,
@@ -346,16 +337,11 @@ function summaryFor(current) {
     const overridden = group.overrideUntil > now;
     const info = {
       desired,
-      winter,
       tankTemp,
       targetNow,
       available,
       overridden,
-      canGreen,
       modeState,
-      wantMode: null,
-      modeIssued: false,
-      paused: !current.enabled || overridden || !available,
     };
     let modeIssued = false;
 
@@ -367,7 +353,6 @@ function summaryFor(current) {
         canGreen,
         support,
       });
-      info.wantMode = want;
       const command = commandForMode(want, modeState, support);
       if (command) {
         const pendingSame = group.lastIssuedMode &&
@@ -383,7 +368,6 @@ function summaryFor(current) {
           group.lastModeSwitchAt = now;
           group.lastCommandAt = now;
           modeIssued = true;
-          info.modeIssued = true;
           log("info", `${labelFor(device)}: switching ${command.key} ${command.value ? "on" : "off"} for target ${formatTemp(desired)}°C`);
         }
       }
@@ -397,7 +381,6 @@ function summaryFor(current) {
         if (!inEffect && !closeEnough) {
           current.api.setDeviceValue(group.id, TARGET_KEY, desired);
           group.lastIssuedTarget = desired;
-          group.lastIssuedTargetAt = now;
           group.lastCommandAt = now;
           log("info", `${labelFor(device)}: target → ${formatTemp(desired)}°C`);
         }
@@ -492,6 +475,23 @@ function subtitleFor(current, summary) {
   return sentence.charAt(0).toUpperCase() + sentence.slice(1);
 }
 
+function statusDevice(statePatch, subtitle) {
+  return {
+    id: STATUS_ID,
+    name: "Adaptive Water Heater",
+    type: "water_heater",
+    capabilities: ["on"],
+    state: statePatch,
+    metadata: {
+      virtual: true,
+      kind: "intelligence",
+      icon: "water",
+      subtitle,
+      ui: STATUS_UI,
+    },
+  };
+}
+
 function publish(current) {
   if (!current || current.stopped) return;
   const summary = summaryFor(current);
@@ -519,20 +519,7 @@ function publish(current) {
   if (subtitle === current.subtitle) return;
   current.subtitle = subtitle;
   // metadata.subtitle is metadata, not state: upsert only when it changes.
-  current.api.registerDevice({
-    id: STATUS_ID,
-    name: "Adaptive Water Heater",
-    type: "water_heater",
-    capabilities: ["on"],
-    state: patch,
-    metadata: {
-      virtual: true,
-      kind: "intelligence",
-      icon: "water",
-      subtitle,
-      ui: STATUS_UI,
-    },
-  });
+  current.api.registerDevice(statusDevice(patch, subtitle));
 }
 
 // ── Event handling ───────────────────────────────────────────────────────────
@@ -612,29 +599,16 @@ function start(config, api) {
     now: clockOverride || (() => Date.now()), // test seam
   };
 
-  api.registerDevice({
-    id: STATUS_ID,
-    name: "Adaptive Water Heater",
-    type: "water_heater",
-    capabilities: ["on"],
-    state: {
-      on: state.enabled,
-      status_text: "Waiting for water heaters",
-      state: "waiting",
-      target_temp: "",
-      temperature: "",
-      outside_temp: "",
-      mode: "Normal",
-      details: "No water heaters detected yet",
-    },
-    metadata: {
-      virtual: true,
-      kind: "intelligence",
-      icon: "water",
-      subtitle: state.subtitle,
-      ui: STATUS_UI,
-    },
-  });
+  api.registerDevice(statusDevice({
+    on: state.enabled,
+    status_text: "Waiting for water heaters",
+    state: "waiting",
+    target_temp: "",
+    temperature: "",
+    outside_temp: "",
+    mode: "Normal",
+    details: "No water heaters detected yet",
+  }, state.subtitle));
 
   state.disposers.push(
     api.onCommand((id, key, value) => {
