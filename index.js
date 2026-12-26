@@ -46,6 +46,12 @@ function log(level, message) {
   }
 }
 
+function notify(current, body) {
+  if (!current || !current.cfg.notify) return;
+  if (typeof current.api.notify !== "function") return;
+  current.api.notify("Adaptive Water Heater", body, { deviceId: STATUS_ID });
+}
+
 function stateFile() {
   const dir = process.env.DOIMUS_DATA || path.join(process.env.HOME || ".", ".doimus");
   return path.join(dir, "doimus-adaptive-water-heater.json");
@@ -113,6 +119,7 @@ function readConfig(raw) {
     intervalMs: Math.max(10, num(cfg.interval_seconds, 60)) * 1000,
     overrideMs: Math.max(0, num(cfg.override_minutes, 30)) * 60000,
     echoTolerance: Math.max(0, num(cfg.echo_tolerance_c, 0.25)),
+    notify: cfg.notify !== false,
   };
 }
 
@@ -385,6 +392,8 @@ function summaryFor(current) {
           group.lastCommandAt = now;
           modeIssued = true;
           log("info", `${labelFor(device)}: switching ${command.key} ${command.value ? "on" : "off"} for target ${formatTemp(desired)}°C`);
+          const modeName = want === "boost" ? "Boost" : want === "green" ? "Eco" : "Comfort";
+          notify(current, `${labelFor(device)}: heating mode ${modeName}`);
         }
       }
       // The setpoint is written on a later round after a mode switch, so the

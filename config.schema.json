@@ -88,6 +88,12 @@
         "maximum": 2,
         "advanced": true,
         "description": "Difference treated as an echo of our own command."
+      },
+      "notify": {
+        "type": "boolean",
+        "title": "Send notifications",
+        "default": true,
+        "description": "Send a push notification when the heating mode switches."
       }
     }
   }

@@ -47,8 +47,8 @@ its hardware.
 
 ## Setup
 
-1. Install the plugin with `devices:read`, `devices:write` and
-   `devices:virtual`. It starts on its own; there is no required config.
+1. Install the plugin with `devices:read`, `devices:write`, `devices:virtual`
+   and `notifications`. It starts on its own; there is no required config.
 2. Make sure your water heater plugin is installed and shows a `water_heater`
    device with `target_temp`, `temperature` and (for mode switching)
    `boost`/`green`/`imemory`.
@@ -67,6 +67,7 @@ Everything else is under Advanced.
 - `green_cap_c` (default 53): the heater's eco-mode temperature ceiling.
 - `max_target_c` (default 65): ceiling for every requested target.
 - `interval_seconds` (default 60), `override_minutes` (default 30), `echo_tolerance_c` (default 0.25).
+- `notify` (default true): push when the heating mode switches.
 
 ## Limits
 
